@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build-meta-temizleyici.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,3 +40,20 @@ jobs:
         with:
           name: meta-temizleyici-apk
           path: meta_temizleyici/build/app/outputs/flutter-apk/app-release.apk
+
+      # Herkesin giriş yapmadan indirebilmesi için APK'yı sabit bir
+      # release'e yükler:
+      # https://github.com/<repo>/releases/download/meta-temizleyici-latest/meta-temizleyici.apk
+      - name: Release'e yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk meta-temizleyici.apk
+          if ! gh release view meta-temizleyici-latest >/dev/null 2>&1; then
+            gh release create meta-temizleyici-latest \
+              --target "${{ github.sha }}" \
+              --title "Meta Temizleyici (son sürüm)" \
+              --notes "Metadata temizleyici + Instagram Reels indirici. APK dosyasını indirip telefona kur."
+          fi
+          gh release upload meta-temizleyici-latest meta-temizleyici.apk --clobber
